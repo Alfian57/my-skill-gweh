@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/Alfian57/my-skill-gweh/compare/my-skill-gweh-v0.3.0...my-skill-gweh-v0.4.0) (2026-12-03)
+
+
+### Features
+
+* expand generated Git workflow guidance ([#6](https://github.com/Alfian57/my-skill-gweh/issues/6)) ([1e877cb](https://github.com/Alfian57/my-skill-gweh/commit/1e877cbe48951b0a7b813de22b821918e7d0d60d))
+
 ## [0.3.0](https://github.com/Alfian57/my-skill-gweh/compare/my-skill-gweh-v0.2.0...my-skill-gweh-v0.3.0) (2026-11-25)
 
 
