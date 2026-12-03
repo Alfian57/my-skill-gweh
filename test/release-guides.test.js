@@ -37,6 +37,7 @@ test('Release Please evidence adds localized release guidance and only includes 
   assert.ok(releaseGuide);
   assert.match(releaseGuide, /\.github\/workflows\/release\.yml/u);
   assert.match(releaseGuide, /Conventional Commit pull request title/u);
+  assert.match(releaseGuide, /\[project workflow\]\(workflow\.md\)/u);
   assert.doesNotMatch(releaseGuide, /Docker evidence/u);
   assert.match(withoutDocker['ai-agent-docs/README.md'], /project\/release\.md/u);
   assert.match(
@@ -49,6 +50,7 @@ test('Release Please evidence adds localized release guidance and only includes 
   const localizedGuide = withDocker[releasePath];
   assert.ok(localizedGuide);
   assert.match(localizedGuide, /Bukti Release Please/u);
+  assert.match(localizedGuide, /\[workflow proyek\]\(workflow\.md\)/u);
   assert.match(localizedGuide, /Bukti Docker: `Dockerfile`/u);
   assert.match(localizedGuide, /tag versi dan commit-SHA/u);
 });

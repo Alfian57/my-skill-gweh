@@ -346,19 +346,40 @@ function projectMap(context: ProjectContext, config: Config): string {
 }
 
 function gitWorkflow(policy: Config['git'], language: Language): string {
-  if (policy === 'existing') {
-    return language === 'en'
-      ? "Use the repository's documented branch and review conventions. Inspect the branch and working tree before finishing. Ask before committing, pushing, merging, or creating a remote resource unless the current task explicitly requests that action."
-      : 'Ikuti konvensi branch dan review yang didokumentasikan repository. Periksa branch dan working tree sebelum selesai. Minta izin sebelum commit, push, merge, atau membuat resource remote kecuali tindakan itu diminta secara eksplisit dalam tugas.';
+  const english = language === 'en';
+  const branchBase = {
+    existing: english
+      ? 'Follow the repository’s branch and review conventions. Use its designated integration branch, or its default branch when none is specified.'
+      : 'Ikuti konvensi branch dan review repo. Gunakan branch integrasi yang ditetapkan repo, atau branch default jika belum ditetapkan.',
+    'feature-pr': english
+      ? 'Create a focused feature branch from the integration branch that the PR will target.'
+      : 'Buat branch fitur yang terfokus dari branch integrasi tujuan PR.',
+    staging: english ? 'Create work branches from `staging`.' : 'Buat branch kerja dari `staging`.',
+  }[policy];
+  const instructions = [
+    english
+      ? `Start new branches from a synced, long-lived integration branch such as \`main\` or \`staging\`, even if a feature or fix branch is checked out. ${branchBase} Ask which base to use if it is unclear.`
+      : `Mulai branch baru dari branch integrasi jangka panjang yang sudah disinkronkan, seperti \`main\` atau \`staging\`, meskipun branch fitur atau fix sedang aktif. ${branchBase} Tanyakan branch dasar jika pilihannya belum jelas.`,
+    english
+      ? 'Review the branch, worktree, and final diff before reporting the result. Ask before committing, pushing, opening a PR, merging, or creating other remote resources unless requested. A request to merge into `main` covers the Git steps needed for that workflow.'
+      : 'Tinjau branch, worktree, dan diff akhir sebelum melaporkan hasil. Minta izin sebelum commit, push, membuka PR, merge, atau membuat resource remote lain kecuali diminta. Permintaan merge ke `main` mencakup langkah Git yang diperlukan untuk alur tersebut.',
+    english
+      ? 'When asked to merge into `main`, open or reuse a matching pull request. Complete required checks and reviews, then squash and merge the PR. Report any repository rule that blocks squash merging.'
+      : 'Saat diminta merge ke `main`, buat atau gunakan kembali pull request yang sesuai. Selesaikan pemeriksaan dan review wajib, lalu lakukan squash and merge melalui PR. Laporkan aturan repo yang menghalangi squash merge.',
+  ];
+  if (policy === 'staging') {
+    instructions.push(
+      english
+        ? 'Use a PR from the work branch to `staging` and follow the repository’s merge method for `staging`. Promote `staging` through a PR to `main`. Show any unrelated changes the promotion would include and ask for confirmation before promoting them.'
+        : 'Buat PR dari branch kerja ke `staging` dan ikuti metode merge repo untuk `staging`. Promosikan `staging` melalui PR ke `main`. Jika promosi membawa perubahan di luar permintaan, tunjukkan perubahan tersebut dan minta konfirmasi sebelum promosi.',
+    );
   }
-  if (policy === 'feature-pr') {
-    return language === 'en'
-      ? 'Create a focused feature branch from the current integration branch. Implement the request, run allowed checks, inspect the final diff, and summarize the change. Ask before committing, pushing, or opening a PR unless requested; ask separately before merging unless the task requests the merge.'
-      : 'Buat feature branch terfokus dari branch integrasi saat ini. Implementasikan permintaan, jalankan pemeriksaan yang diizinkan, tinjau diff akhir, lalu rangkum perubahan. Minta izin sebelum commit, push, atau membuka PR kecuali diminta; minta izin terpisah sebelum merge kecuali tugas meminta merge tersebut.';
-  }
-  return language === 'en'
-    ? 'Create a focused feature branch from staging. After review, ask before committing or pushing it to staging unless requested. Run the agreed checks, then ask separately before promoting staging to main unless the task requests promotion. Never merge or push to main without explicit approval.'
-    : 'Buat feature branch terfokus dari staging. Setelah review, minta izin sebelum commit atau push ke staging kecuali diminta. Jalankan pemeriksaan yang disepakati, lalu minta izin terpisah sebelum mempromosikan staging ke main kecuali tugas meminta promosi. Jangan merge atau push ke main tanpa persetujuan eksplisit.';
+  instructions.push(
+    english
+      ? 'After the work branch’s PR is confirmed merged, check that the worktree is clean and the local branch tip matches the merged PR head before deleting it. Verify remote deletion. If the remote branch still exists, delete it only if its tip matches the merged PR head. Keep integration branches and report any work branch kept because its tip changed.'
+      : 'Setelah PR branch kerja dipastikan merged, pastikan worktree bersih dan ujung branch lokal cocok dengan head PR yang sudah merged sebelum menghapusnya. Verifikasi penghapusan di remote. Jika branch remote masih ada, hapus hanya jika ujungnya cocok dengan head PR yang sudah merged. Pertahankan branch integrasi dan laporkan branch kerja yang dipertahankan karena ujungnya berubah.',
+  );
+  return instructions.map((instruction) => `- ${instruction}`).join('\n');
 }
 
 function releaseGuideMarkdown(context: ProjectContext, language: Language): string {
@@ -377,8 +398,8 @@ function releaseGuideMarkdown(context: ProjectContext, language: Language): stri
       ? 'Merge the release PR only after its required CI checks pass. Release Please then creates the version tag and GitHub Release; follow the detected workflow for subsequent publishing and verify the published artifact.'
       : 'Merge PR release hanya setelah pemeriksaan CI wajib lulus. Release Please kemudian membuat tag versi dan GitHub Release; ikuti workflow yang terdeteksi untuk publikasi selanjutnya dan verifikasi artefak yang terbit.',
     english
-      ? 'Protect `main`: work through a pull request and do not push directly to it. After a PR is confirmed merged, check that the worktree is clean and the local branch points to the PR head before deleting it. Squash does not preserve branch ancestry, so use `git branch -D` only after those checks. Confirm the remote branch is deleted by the repository setting.'
-      : 'Lindungi `main`: kerjakan melalui pull request dan jangan push langsung ke sana. Setelah PR dipastikan merged, periksa worktree bersih dan branch lokal menunjuk ke head PR sebelum menghapusnya. Squash tidak mempertahankan ancestry branch, jadi gunakan `git branch -D` hanya setelah pemeriksaan tersebut. Pastikan branch remote terhapus melalui pengaturan repository.',
+      ? 'Follow the [project workflow](workflow.md) for PRs into `main` and for verifying and deleting merged work branches.'
+      : 'Ikuti [workflow proyek](workflow.md) untuk PR ke `main` serta untuk memverifikasi dan menghapus branch kerja yang sudah merged.',
   ];
 
   if (dockerEvidence.length) {

@@ -2,11 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { defaults, CONFIG_PATH } from '../dist/config.js';
+import { defaults, CONFIG_PATH, MANIFEST_PATH } from '../dist/config.js';
 import { parseCommand } from '../dist/cli/options.js';
 import { runCommand } from '../dist/cli/commands.js';
 import { report } from '../dist/cli/output.js';
 import { CancelledError } from '../dist/errors.js';
+import { replaceManagedContent } from '../dist/managed-content.js';
+import { projectGuidePath } from '../dist/render.js';
 import { configure, recommendedSkills } from '../dist/cli/wizard.js';
 import { fixture, runCli, snapshot, writeJson } from './helpers.js';
 
@@ -75,6 +77,35 @@ test('init, update --config, doctor and dry-run work through the public executab
     1,
     'init --config must not bypass the existing-project guard',
   );
+});
+
+test('update refreshes a legacy Git workflow with the saved policy and preserves local notes', async (t) => {
+  const root = await fixture(t);
+  const config = { ...defaults(), agents: ['codex'], git: 'staging' };
+  const relative = projectGuidePath(config.output, 'workflow');
+  const destination = path.join(root, relative);
+  const oldWorkflow = replaceManagedContent(
+    undefined,
+    { body: '# Workflow\n\n## Git workflow\n\nCreate a focused feature branch from staging.\n' },
+    undefined,
+  );
+  const localNote = '\nProject note: link the deployment checklist in staging PRs.\n';
+  assert.ok(oldWorkflow);
+  await fs.mkdir(path.dirname(destination), { recursive: true });
+  await fs.writeFile(destination, oldWorkflow.content + localNote);
+  await writeJson(root, CONFIG_PATH, config);
+  await writeJson(root, MANIFEST_PATH, { [relative]: oldWorkflow.fingerprint });
+
+  const update = runCli(root, ['update', '--non-interactive', '--json']);
+
+  assert.equal(update.status, 0, update.stderr);
+  const result = JSON.parse(update.stdout);
+  assert.deepEqual(result.conflicts, []);
+  assert.ok(result.written.includes(relative));
+  const updatedWorkflow = await fs.readFile(destination, 'utf8');
+  assert.match(updatedWorkflow, /Promote `staging` through a PR to `main`/u);
+  assert.match(updatedWorkflow, /squash and merge the PR/u);
+  assert.ok(updatedWorkflow.endsWith(localNote));
 });
 
 test('old project configs are notified of new optional skills without enabling them', async (t) => {
