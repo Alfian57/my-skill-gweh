@@ -39,11 +39,11 @@ The workflow uses Node.js 24, npm 11.16.0 and `id-token: write`. Do not add an `
 
 ## Releasing a change
 
-1. Make changes on a feature branch and use [Conventional Commits](https://www.conventionalcommits.org/), for example `fix: handle empty project config` or `feat: add mascot skill`.
-2. Open a pull request to `main`. The required **CI gate** runs static checks, the Node 22/24 Linux, macOS and Windows test matrix, and an installable tarball smoke test.
-3. Merge the change after CI passes. A push to `main` runs Release Please, which opens or updates the release PR when the commit history contains releasable changes.
+1. Start a feature branch from the latest `main`. Use [Conventional Commits](https://www.conventionalcommits.org/), for example `fix: handle empty project config` or `feat: add mascot skill`.
+2. Open a pull request to `main` with a Conventional Commit title. The required **CI gate** runs static checks, the Node 22/24 Linux, macOS and Windows test matrix, and an installable tarball smoke test.
+3. Squash and merge the PR after CI passes. Release Please then runs on `main` and opens or updates the release PR when the commit history contains releasable changes.
 4. Review the version bump and generated changelog in the release PR. Its **CI gate** must pass before merging.
-5. Merge the release PR. Release Please creates the version tag and GitHub Release; the same main-branch workflow validates the release and publishes the package.
+5. Squash and merge the release PR. Release Please creates the version tag and GitHub Release. The same main-branch workflow validates the release and publishes the package.
 6. Confirm the `Release and publish npm package` run succeeds and npm has the expected version:
 
    ```sh
@@ -52,7 +52,7 @@ The workflow uses Node.js 24, npm 11.16.0 and `id-token: write`. Do not add an `
    my-skill-gweh --version
    ```
 
-After confirming a feature PR is merged, update local `main` with `git pull --ff-only`. Check the worktree is clean and compare the local feature branch's commit with the merged PR's `headRefOid` before removing that local branch. Squash commits do not preserve feature-branch ancestry, so a verified merged branch may require `git branch -D`. GitHub deletes its remote branch automatically through the repository setting.
+After confirming a feature PR is merged and the worktree is clean, switch to `main` and run `git pull --ff-only`. Match the local feature branch tip against the merged PR's `headRefOid` before deleting it. A verified squash merge may require `git branch -D`. Verify GitHub automatically deleted the remote feature branch. If it still exists, delete it only if its tip matches `headRefOid`. Preserve and report any branch whose tip has changed.
 
 Prerelease versions use the `next` npm dist-tag. The workflow builds one tarball, smoke-tests that archive, publishes those exact bytes, and checks the registry's SHA-512 integrity. An existing npm version is skipped only when its tarball is identical; a mismatch fails rather than overwriting the immutable version.
 
